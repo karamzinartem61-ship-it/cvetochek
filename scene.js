@@ -21,13 +21,13 @@ const heart = outline(u => Math.sin(Math.PI * u * .88) ** .7, .76);
 
 const SCENE = {
   flowers: [
-    { word: "я тебя люблю", color: "#b3123a", x: 0, y: 0, r: .27,
+    { word: "я тебя люблю", color: "#d4143f", x: 0, y: 0, r: .27,
       petals: (b, t) => [1, .82, .64, .47, .3].flatMap((s, l) =>
         ring(l < 2 ? 6 : 5, s * (.55 + .45 * b), s * .72 * (.6 + .4 * b), l * .65 + t * .12, l * 7, round)) },
-    { word: "ты лучшая", color: "#a87c00", x: -.27, y: -.52, r: .2,
+    { word: "ты лучшая", color: "#d19a00", x: -.27, y: -.52, r: .2,
       petals: (b, t) => [...ring(14, .4 + .6 * b, .17, -t * .1, 0, thin),
         ...ring(14, .35 + .5 * b, .14, .22 - t * .1, 8, thin), ...ring(8, .24, .12, t * .1, -18, round)] },
-    { word: "обожаю тебя", color: "#6c32a8", x: .27, y: -.52, r: .2,
+    { word: "обожаю тебя", color: "#8a3fd6", x: .27, y: -.52, r: .2,
       petals: (b) => {
         const petal = (tip, width, shade) => ({ shade, pts: round.map(([u, v]) => {
           const a = -Math.PI / 2 + tip * (.15 + .5 * b) * u;
@@ -36,10 +36,10 @@ const SCENE = {
         const stem = { shade: -14, pts: [[-.06, .6], [.06, .6], [.06, 1.05], [-.06, 1.05]] };
         return [stem, petal(-1, .52, -6), petal(1, .52, -6), petal(0, .6, 5)];
       } },
-    { word: "навсегда с тобой", color: "#b82d78", x: -.27, y: .52, r: .2,
+    { word: "навсегда с тобой", color: "#e0338f", x: -.27, y: .52, r: .2,
       petals: (b, t) => [...ring(5, .5 + .5 * b, .66 * (.5 + .5 * b), t * .14, 0, heart),
         ...ring(5, .28, .09, .6 + t * .14, 22, round)] },
-    { word: "любимая моя", color: "#bd4a0c", x: .27, y: .52, r: .2,
+    { word: "любимая моя", color: "#e85a0c", x: .27, y: .52, r: .2,
       petals: (b, t) => [...ring(3, .5 + .58 * b, .36, -t * .1, -6, sharp),
         ...ring(3, .5 + .55 * b, .36, TAU / 6 - t * .1, 4, sharp), ...ring(6, .36, .05, .4 - t * .1, -22, thin)] }
   ]
