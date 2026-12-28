@@ -1,46 +1,20 @@
-// Только этот файл меняется, если захочется другие фигуры или слова.
-// x, y — место (в долях ширины), r — размер; petals(b, t): b раскрытие 0..1, t время
-const TAU = Math.PI * 2;
-// круг лепестков: n штук, длина len, ширина w, поворот a0; form(v) — контур лепестка
-function ring(n, len, w, a0, shade, form) {
-  return Array.from({ length: n }, (_, k) => {
-    const a = a0 + k * TAU / n, c = Math.cos(a), s = Math.sin(a);
-    return { shade, pts: form.map(([u, v]) => [c * u * len - s * v * w, s * u * len + c * v * w]) };
-  });
-}
-function outline(half, notch) {
-  const top = [];
-  for (let i = 0; i <= 12; i++) { const u = i / 12; top.push([u, half(u)]); }
-  const bottom = top.map(([u, v]) => [u, -v]).reverse();
-  return notch ? [...top, [notch, 0], ...bottom] : [...top, ...bottom];
-}
-const round = outline(u => Math.sqrt(u) * Math.sqrt(Math.max(0, 1 - u ** 4)));
-const thin = outline(u => Math.sin(Math.PI * (u * .92 + .04)));
-const sharp = outline(u => Math.sin(Math.PI * u) ** 1.2);
-const heart = outline(u => Math.sin(Math.PI * u * .88) ** .7, .76);
-
-const SCENE = {
-  flowers: [
-    { word: "я тебя люблю", color: "#d4143f", x: 0, y: 0, r: .27,
-      petals: (b, t) => [1, .82, .64, .47, .3].flatMap((s, l) =>
-        ring(l < 2 ? 6 : 5, s * (.55 + .45 * b), s * .72 * (.6 + .4 * b), l * .65 + t * .12, l * 7, round)) },
-    { word: "ты лучшая", color: "#d19a00", x: -.27, y: -.52, r: .2,
-      petals: (b, t) => [...ring(14, .4 + .6 * b, .17, -t * .1, 0, thin),
-        ...ring(14, .35 + .5 * b, .14, .22 - t * .1, 8, thin), ...ring(8, .24, .12, t * .1, -18, round)] },
-    { word: "обожаю тебя", color: "#8a3fd6", x: .27, y: -.52, r: .2,
-      petals: (b) => {
-        const petal = (tip, width, shade) => ({ shade, pts: round.map(([u, v]) => {
-          const a = -Math.PI / 2 + tip * (.15 + .5 * b) * u;
-          return [Math.cos(a) * u * 1.5 - Math.sin(a) * v * width, .7 + Math.sin(a) * u * 1.5 + Math.cos(a) * v * width];
-        }) });
-        const stem = { shade: -14, pts: [[-.06, .6], [.06, .6], [.06, 1.05], [-.06, 1.05]] };
-        return [stem, petal(-1, .52, -6), petal(1, .52, -6), petal(0, .6, 5)];
-      } },
-    { word: "навсегда с тобой", color: "#e0338f", x: -.27, y: .52, r: .2,
-      petals: (b, t) => [...ring(5, .5 + .5 * b, .66 * (.5 + .5 * b), t * .14, 0, heart),
-        ...ring(5, .28, .09, .6 + t * .14, 22, round)] },
-    { word: "любимая моя", color: "#e85a0c", x: .27, y: .52, r: .2,
-      petals: (b, t) => [...ring(3, .5 + .58 * b, .36, -t * .1, -6, sharp),
-        ...ring(3, .5 + .55 * b, .36, TAU / 6 - t * .1, 4, sharp), ...ring(6, .36, .05, .4 - t * .1, -22, thin)] }
-  ]
-};
+// Фигуры и слова. x, y — место, r — размер.
+// слой: n лепестков, len длина, w ширина, open/shut угол (0 лежит, 1.57 стоит), tip форма, curl загиб кончика, light оттенок
+const L=(n,len,w,open,shut,o={})=>({n,len,w,open,shut,tip:'round',curl:0,light:0,z:0,...o});
+const SCENE={flowers:[
+ {word:"ятебялюблю♥",name:"я тебя люблю",hue:350,x:0,y:0,r:.27,view:.37,layers:[
+  L(3,.24,1.08,1.52,1.55,{z:.17}),L(4,.36,1.08,1.45,1.55,{z:.14}),L(5,.5,1.08,1.3,1.52,{z:.105}),
+  L(5,.66,1.08,1.1,1.48,{z:.07}),L(6,.82,1.08,.85,1.42,{z:.035}),L(7,.97,1.08,.62,1.32)]},
+ {word:"тылучшая♥",name:"ты лучшая",hue:46,x:-.27,y:-.54,r:.22,view:.5,layers:[
+  L(16,1,.27,.1,1.45,{tip:'thin',curl:-.1}),L(15,.86,.26,.3,1.5,{tip:'thin',z:.04,light:.08}),
+  L(12,.55,.17,.65,1.52,{tip:'thin',z:.08,light:.16}),L(10,.27,.3,.9,1.55,{z:.14,light:-.3})]},
+ {word:"обожаютебя♥",name:"обожаю тебя",hue:272,x:.27,y:-.54,r:.27,view:.9,layers:[
+  L(3,1.15,1.05,1.05,1.5,{tip:'point',curl:.3}),L(3,1.05,1,1.2,1.53,{tip:'point',curl:.3,z:.05,light:.1,turn:1.05}),
+  L(6,.45,.1,1.3,1.55,{z:.1,light:.4})]},
+ {word:"навсегдастобой♥",name:"навсегда с тобой",hue:328,x:-.27,y:.54,r:.22,view:.4,layers:[
+  L(5,1,.8,.22,1.35,{tip:'notch',curl:.12,light:.08}),L(5,.55,.55,.5,1.45,{tip:'notch',z:.06,light:-.12,turn:.62}),
+  L(11,.42,.07,1,1.55,{z:.14,light:.45})]},
+ {word:"любимаямоя♥",name:"любимая моя",hue:18,x:.27,y:.54,r:.22,view:.5,layers:[
+  L(3,1.15,.62,.5,1.45,{tip:'point',curl:-.3}),L(3,1.1,.55,.62,1.48,{tip:'point',curl:-.25,z:.04,light:.08,turn:1.05}),
+  L(6,.7,.05,1.15,1.55,{z:.1,light:-.28,turn:.5})]}
+]};

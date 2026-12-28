@@ -7,11 +7,47 @@
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d');
 let W,H,U,d;
-const o=document.createElement('canvas'),x2=o.getContext('2d',{willReadFrequently:true});
-let cols,rows,cw,ch;
+let cols,rows,cw;
 function size(){d=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
- U=Math.min(W,H/1.72);cw=Math.max(4.6,U/78);ch=cw*1.55;cols=Math.ceil(W/cw);rows=Math.ceil(H/ch);o.width=cols;o.height=rows}
+ U=Math.min(W,H/1.72);cw=Math.max(2.9,U/128)}
 size();onresize=size;
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x),TAU=Math.PI*2;
+const SHAPE={round:u=>Math.pow(Math.sin(Math.PI*(u*.6+.22)),.6),
+ thin:u=>Math.sin(Math.PI*(u*.86+.09)),point:u=>Math.pow(Math.sin(Math.PI*Math.min(.99,u*.86+.11)),.9),
+ notch:u=>Math.pow(Math.sin(Math.PI*(u*.72+.1)),.7)};
+function flower(f,i,t){
+ const b=ease((t-.3-i*.45)/5),R=f.r*U/cw*(.62+.38*b)*(1+.02*Math.sin(t*1.3+i));
+ const N=Math.ceil(R*1.7)*2+1,m=N>>1,zb=new Float32Array(N*N).fill(-1e9),lv=new Float32Array(N*N);
+ const cv=Math.cos(f.view),sv=Math.sin(f.view),spin=t*.16*(i%2?-1:1)+i;
+ f.layers.forEach((l,k)=>{
+  const tilt=l.shut+(l.open-l.shut)*b,n=Math.max(10,Math.ceil(R*l.len*1.25)),
+   half=Math.PI/l.n*l.w*1.25,m2=Math.max(3,Math.ceil(R*l.len*half*.8));
+  for(let p=0;p<l.n;p++){
+   const phi=p*TAU/l.n+spin+(l.turn??k*1.1)+(1-b)*k*.6;
+   const at=(u,v)=>{
+    let uu=u*(1-.22*v*v*u);if(l.tip==='notch')uu*=1-.24*Math.max(0,1-Math.abs(v)*2.6)*u**3;
+    const e=tilt+l.curl*u*u*b-.3*(1-b)*u*u,rad=l.len*uu*Math.cos(e)+.04*u;
+    const a=phi+v*half*SHAPE[l.tip](u)*(.55+.45*b);
+    return [rad*Math.cos(a),rad*Math.sin(a),l.len*uu*Math.sin(e)+l.z+.09*v*v*u*l.len];
+   };
+   for(let q=0;q<=n;q++){const u=q/n;
+    for(let j=-m2;j<=m2;j++){const v=j/m2;
+     const P=at(u,v),A=at(Math.min(1,u+.05),v),B=at(u,v<.9?v+.1:v-.1),sg=v<.9?1:-1;
+     const ax=A[0]-P[0],ay=A[1]-P[1],az=A[2]-P[2],bx=(B[0]-P[0])*sg,by=(B[1]-P[1])*sg,bz=(B[2]-P[2])*sg;
+     let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const len=Math.hypot(nx,ny,nz)||1;
+     if(nz<0){nx=-nx;ny=-ny;nz=-nz}
+     const diff=Math.max(0,(-.45*nx-.55*ny+.7*nz)/len);
+     const X=Math.round(m+P[0]*R),Y=Math.round(m+(P[1]*cv-P[2]*sv)*R),depth=P[2]*cv+P[1]*sv;
+     if(X<0||Y<0||X>=N||Y>=N)continue;const at2=Y*N+X;if(depth<=zb[at2])continue;zb[at2]=depth;
+     let s=.08+.42*diff+.34*u+l.light;
+     const edge=u>.93||Math.abs(v)>.9;if(edge)s=u>.55?1.12:s*.45;else s=Math.min(.82,s*.9);
+     lv[at2]=Math.max(.04,s);
+    }
+   }
+  }
+ });
+ return {lv,N,m};
+}
 const fall=Array.from({length:40},()=>[Math.random(),Math.random(),Math.random()*6]);
 let start;
 function draw(now){
@@ -20,33 +56,19 @@ function draw(now){
  g.fillStyle='#17050d';g.fillRect(0,0,W,H);
  g.fillStyle='#e8788c55';
  for(const [x,y,p] of fall)g.fillRect(x*W+Math.sin(t+p)*14,(y*H+t*18)%H,3,3);
- const font=`bold ${cw*1.65}px monospace`,labels=[];
+ const font=`bold ${cw*1.6}px monospace`;
  SCENE.flowers.forEach((f,i)=>{
-  const k=Math.max(0,Math.min(1,(t-i*.4)/3)),b=k*k*(3-2*k),R=f.r*U*(.3+.7*b)*(1+.025*Math.sin(t*1.4+i));
-  const cx=W/2+f.x*U,cy=H/2+f.y*U-8;
-  // фигура рисуется в сетку «одна клетка = один пиксель», потом клетки становятся буквами
-  x2.setTransform(1,0,0,1,0,0);x2.clearRect(0,0,cols,rows);x2.setTransform(1/cw,0,0,1/ch,0,0);
-  for(const p of f.petals(b,t)){
-   x2.beginPath();p.pts.forEach(([x,y],j)=>x2[j?'lineTo':'moveTo'](cx+x*R,cy+y*R));x2.closePath();
-   x2.fillStyle=f.color;x2.fill();
-   x2.fillStyle=p.shade>0?`rgba(255,255,255,${p.shade/75})`:`rgba(0,0,0,${-p.shade/55})`;x2.fill();
-   x2.strokeStyle='#12030a';x2.lineWidth=cw*.75;x2.stroke();
-  }
-  const px=x2.getImageData(0,0,cols,rows).data,word=f.word+'♥';
+  const {lv,N,m}=flower(f,i,t),cx=W/2+f.x*U,cy=H/2+f.y*U-8;
   g.font=font;g.textAlign='center';g.textBaseline='middle';
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-   const q=(y*cols+x)*4;if(px[q+3]<110)continue;
-   const [r,gr,bl]=[px[q],px[q+1],px[q+2]];
-   g.fillStyle=`rgb(${r*.82|0},${gr*.82|0},${bl*.82|0})`;g.fillRect(x*cw,y*ch,cw+.4,ch+.4);
-   g.fillStyle=`rgb(${r+(255-r)*.68|0},${gr+(255-gr)*.68|0},${bl+(255-bl)*.68|0})`;
-   g.fillText(word[(x+y*5)%word.length],(x+.5)*cw,(y+.5)*ch);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const v=lv[y*N+x];if(!v)continue;
+   const X=cx+(x-m)*cw,Y=cy+(y-m)*cw,light=10+v*62;
+   g.fillStyle=`hsl(${f.hue},72%,${light*.66}%)`;g.fillRect(X-cw/2,Y-cw/2,cw+.5,cw+.5);
+   g.fillStyle=`hsl(${f.hue},85%,${Math.min(90,light+16)}%)`;g.fillText(f.word[(x+y*3)%f.word.length],X,Y);
   }
-  labels.push([f,cx,b]);
+  g.globalAlpha=ease(t-1);g.font=`bold ${Math.max(13,U*.038)}px monospace`;g.textBaseline='alphabetic';
+  g.fillStyle='#ffe9ee';g.fillText(f.name,cx,H/2+(f.y+(f.x?.22:.31))*U+10);g.globalAlpha=1;
  });
- for(const [f,cx,b] of labels){
-  g.globalAlpha=b;g.font=`bold ${Math.max(14,U*.042)}px monospace`;g.textAlign='center';g.textBaseline='alphabetic';
-  g.fillStyle='#ffe9ee';g.fillText(f.word,cx,H/2+(f.y+f.r)*U+16);g.globalAlpha=1;
- }
 }
 requestAnimationFrame(draw);
 </script></body></html>
