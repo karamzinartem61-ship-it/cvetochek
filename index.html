@@ -1,0 +1,44 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>🌸</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#17050d}canvas{display:block;width:100%;height:100%}</style>
+</head><body><canvas id="c"></canvas>
+<script src="scene.js"></script>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+let W,H,U,d;
+function textPattern(word){
+ const o=document.createElement('canvas'),x=o.getContext('2d'),px=Math.max(9,U*.026)*d,font=`bold ${px}px monospace`;
+ x.font=font;const s=word+' ♥ ',w=Math.ceil(x.measureText(s).width),h=Math.ceil(px*1.25);
+ o.width=w;o.height=h*2;x.font=font;x.fillStyle='rgba(255,255,255,.92)';x.textBaseline='middle';
+ x.fillText(s,0,h/2);x.fillText(s,w/2,h*1.5);x.fillText(s,-w/2,h*1.5);
+ const p=g.createPattern(o,'repeat');p.setTransform(new DOMMatrix().scale(1/d));return p;
+}
+let pats;
+function size(){d=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+ U=Math.min(W,H/1.72);pats=SCENE.flowers.map(f=>textPattern(f.word))}
+size();onresize=size;
+const fall=Array.from({length:40},()=>[Math.random(),Math.random(),Math.random()*6]);
+let start;
+function draw(now){
+ requestAnimationFrame(draw);
+ start??=now;const t=(now-start)/1000;
+ g.fillStyle='#17050d';g.fillRect(0,0,W,H);
+ g.fillStyle='#e8788c55';
+ for(const [x,y,p] of fall)g.fillRect(x*W+Math.sin(t+p)*14,(y*H+t*18)%H,3,3);
+ SCENE.flowers.forEach((f,i)=>{
+  const k=Math.max(0,Math.min(1,(t-i*.4)/3)),b=k*k*(3-2*k),R=f.r*U*(.3+.7*b)*(1+.025*Math.sin(t*1.4+i));
+  const cx=W/2+f.x*U,cy=H/2+f.y*U-8;
+  for(const p of f.petals(b,t)){
+   g.beginPath();p.pts.forEach(([x,y],j)=>g[j?'lineTo':'moveTo'](cx+x*R,cy+y*R));g.closePath();
+   g.fillStyle=f.color;g.fill();
+   g.fillStyle=p.shade>0?`rgba(255,255,255,${p.shade/100})`:`rgba(0,0,0,${-p.shade/60})`;g.fill();
+   g.fillStyle=pats[i];g.fill();
+   g.strokeStyle='#ffd7e0aa';g.lineWidth=1;g.stroke();
+  }
+  g.globalAlpha=b;g.font=`bold ${Math.max(14,U*.042)}px sans-serif`;g.textAlign='center';
+  g.fillStyle='#ffe9ee';g.fillText(f.word,cx,H/2+(f.y+f.r)*U+16);g.globalAlpha=1;
+ });
+}
+requestAnimationFrame(draw);
+</script></body></html>
