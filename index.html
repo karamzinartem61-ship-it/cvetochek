@@ -1,29 +1,27 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>🌸</title>
-<style>html,body{margin:0;background:#17050d}canvas{position:fixed;top:0;left:0;width:100%;height:100%}</style>
-</head><body><canvas id="c"></canvas><div id="s"></div>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#17050d}canvas{display:block;width:100%;height:100%}</style>
+</head><body><canvas id="c"></canvas>
 <script src="scene.js"></script>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d');
 let W,H,U,d;
-let cw,ch,step,font;
-const space=document.getElementById('s');
+let cw;
 function size(){d=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
- U=Math.min(W,H*.8,620);const px=Math.max(11,U/36);font=`bold ${px}px monospace`;g.font=font;cw=g.measureText('о').width;ch=px*.98;
- step=Math.min(H*.86,U*1.02);space.style.height=(step*(SCENE.flowers.length-1)+H)+'px'}
+ U=Math.min(W,H/1.72);cw=Math.max(3.4,U/104)}
 size();onresize=size;
 const ease=x=>x<0?0:x>1?1:x*x*(3-2*x),TAU=Math.PI*2;
 const SHAPE={round:u=>Math.pow(Math.sin(Math.PI*(u*.6+.22)),.6),
  thin:u=>Math.sin(Math.PI*(u*.86+.09)),point:u=>Math.pow(Math.sin(Math.PI*Math.min(.99,u*.86+.11)),.9),
  notch:u=>Math.pow(Math.sin(Math.PI*(u*.72+.1)),.7)};
-function flower(f,i,t,since){
- const b=ease((since-.3)/5),R=U*.485*(.62+.38*b)*(1+.02*Math.sin(t*1.3+i));
- const N=Math.ceil(R*1.35/cw)*2+1,M=Math.ceil(R*1.35/ch)*2+1,m=N>>1,mm=M>>1,zb=new Float32Array(N*M).fill(-1e9),lv=new Float32Array(N*M);
+function flower(f,i,t){
+ const b=ease((t-.3-i*.45)/5),R=f.r*U/cw*(.62+.38*b)*(1+.02*Math.sin(t*1.3+i));
+ const N=Math.ceil(R*1.7)*2+1,m=N>>1,zb=new Float32Array(N*N).fill(-1e9),lv=new Float32Array(N*N);
  const cv=Math.cos(f.view),sv=Math.sin(f.view),spin=t*.16*(i%2?-1:1)+i;
  f.layers.forEach((l,k)=>{
-  const tilt=l.shut+(l.open-l.shut)*b,n=Math.max(10,Math.ceil(R*l.len*1.3/cw)),
-   half=Math.PI/l.n*l.w*1.25,m2=Math.max(3,Math.ceil(R*l.len*half*.85/cw));
+  const tilt=l.shut+(l.open-l.shut)*b,n=Math.max(10,Math.ceil(R*l.len*1.25)),
+   half=Math.PI/l.n*l.w*1.25,m2=Math.max(3,Math.ceil(R*l.len*half*.8));
   for(let p=0;p<l.n;p++){
    const phi=p*TAU/l.n+spin+(l.turn??k*1.1)+(1-b)*k*.6;
    const at=(u,v)=>{
@@ -39,19 +37,19 @@ function flower(f,i,t,since){
      let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const len=Math.hypot(nx,ny,nz)||1;
      if(nz<0){nx=-nx;ny=-ny;nz=-nz}
      const diff=Math.max(0,(-.45*nx-.55*ny+.7*nz)/len);
-     const X=Math.round(m+P[0]*R/cw),Y=Math.round(mm+(P[1]*cv-P[2]*sv)*R/ch),depth=P[2]*cv+P[1]*sv;
-     if(X<0||Y<0||X>=N||Y>=M)continue;const at2=Y*N+X;if(depth<=zb[at2])continue;zb[at2]=depth;
+     const X=Math.round(m+P[0]*R),Y=Math.round(m+(P[1]*cv-P[2]*sv)*R),depth=P[2]*cv+P[1]*sv;
+     if(X<0||Y<0||X>=N||Y>=N)continue;const at2=Y*N+X;if(depth<=zb[at2])continue;zb[at2]=depth;
      let s=.08+.42*diff+.34*u+l.light;
-     const edge=u>.91||Math.abs(v)>.88;if(edge)s=u>.55?1.12:s*.45;else s=Math.min(.82,s*.9);
+     const edge=u>.93||Math.abs(v)>.9;if(edge)s=u>.55?1.12:s*.45;else s=Math.min(.82,s*.9);
      lv[at2]=Math.max(.04,s);
     }
    }
   }
  });
- return {lv,N,M,m,mm};
+ return {lv,N,m};
 }
 const fall=Array.from({length:40},()=>[Math.random(),Math.random(),Math.random()*6]);
-let start;const seen=[];
+let start;
 function draw(now){
  requestAnimationFrame(draw);
  start??=now;const t=(now-start)/1000;
@@ -59,20 +57,15 @@ function draw(now){
  g.fillStyle='#e8788c55';
  for(const [x,y,p] of fall)g.fillRect(x*W+Math.sin(t+p)*14,(y*H+t*18)%H,3,3);
  SCENE.flowers.forEach((f,i)=>{
-  const cy=H/2+i*step-scrollY;
-  if(cy<-U*.6||cy>H+U*.6)return;
-  seen[i]??=t;
-  const {lv,N,M,m,mm}=flower(f,i,t,t-seen[i]),len=f.word.length;
-  g.font=font;g.textAlign='center';g.textBaseline='middle';
-  for(let y=0;y<M;y++)for(let x=0;x<N;x++){
+  const {lv,N,m}=flower(f,i,t),cx=W/2+f.x*U,cy=H/2+f.y*U,len=f.word.length;
+  g.font=`bold ${cw*1.6}px monospace`;g.textAlign='center';g.textBaseline='middle';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const v=lv[y*N+x];if(!v)continue;
-   const X=W/2+(x-m)*cw,Y=cy+(y-mm)*ch,edge=v>1;
-   g.fillStyle=`hsl(${f.hue},78%,${edge?52:8+v*38}%)`;g.fillRect(X-cw/2,Y-ch/2,cw+.5,ch+.5);
-   g.fillStyle=edge?'#fff':`hsl(${f.hue},100%,${78+v*16}%)`;
-   g.fillText(f.word[(x+(y%2)*(len>>1))%len],X,Y);
+   const X=cx+(x-m)*cw,Y=cy+(y-m)*cw,light=10+v*62;
+   g.fillStyle=`hsl(${f.hue},72%,${light*.66}%)`;g.fillRect(X-cw/2,Y-cw/2,cw+.5,cw+.5);
+   g.fillStyle=`hsl(${f.hue},85%,${Math.min(90,light+16)}%)`;g.fillText(f.word[(x+y*len-y*2)%len],X,Y);
   }
  });
- if(scrollY<20){g.fillStyle='#ffe9ee';g.font='28px sans-serif';g.fillText('⌄',W/2,H-30+Math.sin(t*3)*4)}
 }
 requestAnimationFrame(draw);
 </script></body></html>
