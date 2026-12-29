@@ -33,7 +33,7 @@ const a=document.getElementById('a'),m=document.getElementById('m');a.volume=.6;
 m.addEventListener('pointerup',e=>{e.stopPropagation();a.muted=!a.muted;m.textContent=a.muted?'🔇':'🔊'});
 addEventListener('pointerdown',e=>{startY=e.clientY;burst(e.clientX,e.clientY,8)});
 addEventListener('pointerup',e=>{
- if(step>=STEPS.length){if(loop!==null&&e.clientY>innerHeight*.85){step=0;wait()}return}
+ if(step>=STEPS.length){if(loop!==null&&e.clientY>innerHeight*.85){step=0;show=null;rockets=[];sparks=[];wait()}return}
  if(a.paused){a.play().catch(()=>{});m.hidden=false}
  if(busy)return;
  // письмо можно вытянуть свайпом, а можно просто коснуться
@@ -42,12 +42,45 @@ addEventListener('pointerup',e=>{
  go();
 });
 v.addEventListener('loadedmetadata',()=>wait(),{once:true});
+// ===== большой финал: фейерверки и сердце из искр =====
+let show=null,rockets=[],sparks=[],next=0;
+const COL=['#ff5d8f','#ffd166','#6fd3ff','#c79bff','#8dff9b','#fff'];
+const heart=Array.from({length:240},(_,i)=>{const a=i/240*Math.PI*6,k=[1,.82,.64][i/80|0];
+ return [16*Math.sin(a)**3*k/17,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*k/17,Math.random(),Math.random()]});
+const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+function finale(now){
+ if(show===null)return;
+ const T=(now-show)/1000,W=c.width,H=c.height;
+ const dark=sm((T-4)/1.5)*(1-sm((T-12)/1.5));
+ g.fillStyle=`rgba(10,4,28,${dark*.9})`;g.fillRect(0,0,W,H);
+ g.textAlign='center';g.textBaseline='middle';
+ if(now>next&&!(T>5&&T<12)){next=now+(T<5?260:1500);
+  rockets.push({x:W*(.12+Math.random()*.76),y:H,ty:H*(.1+Math.random()*.4),c:COL[Math.random()*6|0]})}
+ g.globalCompositeOperation='lighter';g.lineWidth=2;
+ rockets=rockets.filter(r=>{r.y-=H/55;g.strokeStyle=r.c;g.beginPath();g.moveTo(r.x,r.y);g.lineTo(r.x,r.y+28);g.stroke();
+  if(r.y>r.ty)return true;
+  for(let i=0;i<60;i++){const a=i/60*6.283,v=i%2?4.6:2.7;sparks.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:i%7?r.c:'#fff'})}
+  return false});
+ sparks=sparks.filter(q=>{const px=q.x,py=q.y;q.x+=q.vx;q.y+=q.vy;q.vx*=.965;q.vy=q.vy*.965+.06;q.l-=.014;
+  if(q.l<=0)return false;g.globalAlpha=q.l;g.strokeStyle=q.c;g.beginPath();g.moveTo(px-q.vx*2,py-q.vy*2);g.lineTo(q.x,q.y);g.stroke();return true});
+ if(T>4.5&&T<13.5){
+  const beat=1+.06*Math.max(0,Math.sin(T*5))**6,R=Math.min(W*.44,H*.3)*beat,fade=1-sm((T-12)/1.5);
+  g.font=`bold ${Math.max(14,W*.042)}px monospace`;
+  heart.forEach(([hx,hy,a,b],i)=>{const k=sm((T-4.5-a*1.2)/1.8),burst=sm((T-12)/1.5)*220;
+   const x=(a*W)*(1-k)+(W/2+hx*(R+burst))*k,y=(H+b*200)*(1-k)+(H*.45+hy*(R+burst))*k;
+   g.globalAlpha=fade*(.65+.35*Math.sin(T*6+i));g.fillStyle=i<80?'#ff3d6e':i<160?'#ff7aa2':'#ffd1dc';
+   g.fillText(i%9?'♥':'✦',x,y)});
+  g.globalAlpha=sm((T-7)/1)*fade;g.fillStyle='#fff';g.shadowColor='#ff5d8f';g.shadowBlur=18;
+  g.font=`bold ${W*.085}px monospace`;g.fillText('люблю',W/2,H*.43);g.fillText('тебя',W/2,H*.43+W*.1);g.shadowBlur=0;
+ }
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';g.textAlign='start';g.textBaseline='alphabetic';
+}
 const snow=Array.from({length:60},()=>[Math.random(),Math.random(),Math.random()*6,14+Math.random()*30]);
 function frame(t){
  requestAnimationFrame(frame);
  if(busy&&v.currentTime>=stopAt-.03){
   step++;
-  if(step<STEPS.length)wait();else{busy=false;loop=LOOPS[3];v.currentTime=loop}
+  if(step<STEPS.length)wait();else{busy=false;loop=LOOPS[3];v.currentTime=loop;show=performance.now()}
  }else if(loop!==null&&!v.seeking&&v.currentTime>=loop+LOOP-.06)v.currentTime=loop;
  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
  g.clearRect(0,0,c.width,c.height);g.font='11px monospace';g.fillStyle='#ebf4ffcc';
@@ -56,6 +89,7 @@ function frame(t){
  parts=parts.filter(p=>p.life>0);
  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.life-=.02;g.globalAlpha=Math.max(0,p.life);g.fillStyle='#ff7aa2';g.fillText(p.ch,p.x,p.y)}
  g.globalAlpha=1;
+ finale(t);
 }
 b.textContent=STEPS[0].hint;requestAnimationFrame(frame);
 </script></body></html>
