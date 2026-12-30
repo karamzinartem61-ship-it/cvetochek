@@ -51,6 +51,7 @@ const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 function finale(now){
  if(show===null)return;
  const T=(now-show)/1000,W=c.width,H=c.height;
+ if(T<0)return;
  const dark=sm((T-4)/1.5)*(1-sm((T-12)/1.5));
  g.fillStyle=`rgba(10,4,28,${dark*.9})`;g.fillRect(0,0,W,H);
  g.textAlign='center';g.textBaseline='middle';
@@ -80,7 +81,7 @@ function frame(t){
  requestAnimationFrame(frame);
  if(busy&&v.currentTime>=stopAt-.03){
   step++;
-  if(step<STEPS.length)wait();else{busy=false;loop=LOOPS[3];v.currentTime=loop;show=performance.now()}
+  if(step<STEPS.length)wait();else{busy=false;loop=LOOPS[3];v.currentTime=loop;show=performance.now()+20000}
  }else if(loop!==null&&!v.seeking&&v.currentTime>=loop+LOOP-.06)v.currentTime=loop;
  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
  g.clearRect(0,0,c.width,c.height);g.font='11px monospace';g.fillStyle='#ebf4ffcc';
